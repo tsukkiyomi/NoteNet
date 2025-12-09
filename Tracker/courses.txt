@@ -1,0 +1,3 @@
+NETWORK101 BilgisayarAglari
+DB202 VeritabaniSistemleri
+CS101 Giris
