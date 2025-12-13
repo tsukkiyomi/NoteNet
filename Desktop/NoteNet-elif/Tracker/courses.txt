@@ -1,0 +1,4 @@
+BIL499 BilgisayarAglari
+DB202 VeritabaniSistemleri
+BIL101 Giris 
+MAT151 Calculus-I

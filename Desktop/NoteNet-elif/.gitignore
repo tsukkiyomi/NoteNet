@@ -1,0 +1,16 @@
+# Gereksiz Python derleme dosyaları
+__pycache__/
+*.py[cod]
+
+# Mac sistem dosyaları
+.DS_Store
+
+# Loglar ve veritabanı dosyaları (İsteğe bağlı, yüklenmesini istemiyorsan ekle)
+*.log
+
+# Sanal ortam klasörü (Varsa)
+venv/
+env/
+
+# Client tarafından indirilen dosyalar gitmesin
+Client/indirilen_*.pdf
