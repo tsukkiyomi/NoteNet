@@ -26,7 +26,7 @@ class LoginFrame(tk.Frame):
             highlightbackground="#e5e7eb",
             highlightthickness=1
         )
-        self.card.place(relx=0.5, rely=0.5, anchor="center", width=800, height=600)
+        self.card.place(relx=0.5, rely=0.5, anchor="center", width=800, height=700)
 
         # Sol panel (form)
         self.left_panel = tk.Frame(self.card, bg=CARD_BG, padx=40, pady=40)
@@ -46,9 +46,11 @@ class LoginFrame(tk.Frame):
         ).pack(anchor="w", pady=(0, 20))
 
         # Form alanları
+        self.server_ip = tk.StringVar(value="127.0.0.1") # Varsayılan olarak localhost dolu gelsin
         self.email = tk.StringVar()
         self.username = tk.StringVar()
         self.password = tk.StringVar()
+        self._create_input(self.left_panel, "Sunucu IP Adresi", self.server_ip)
 
         self._create_input(self.left_panel, "Email Adresi", self.email)
         self._create_input(self.left_panel, "Kullanıcı Adı", self.username)
@@ -209,23 +211,35 @@ class LoginFrame(tk.Frame):
         ok_btn.pack(anchor="e")
 
     def register(self):
+        target_ip = self.server_ip.get().strip()
+        if not self.client.sock and target_ip:
+             self.client.connect(target_ip)
+
         email = self.email.get()
         user = self.username.get()
         pw = self.password.get()
         if not email or not user or not pw:
-            messagebox._show_message("Uyarı", "Lütfen tüm alanları doldurun.", "warning")
+            self._show_message("Uyarı", "Lütfen tüm alanları doldurun.", "warning")
             return
         resp = self.client.send_cmd(f"REGISTER {email} {user} {pw}")
         self._show_message("REGISTER", resp,"info")
 
     def login(self):
+        target_ip = self.server_ip.get().strip()
         email = self.email.get()
         pw    = self.password.get()
 
         # Alanlar boşsa uyarı popup
-        if not email or not pw:
-            self._show_message("Uyarı", "Email ve şifre gerekli.", "warning")
+        if not target_ip or not email or not pw:
+            self._show_message("Uyarı", "Lütfen Sunucu IP, Email ve Şifre girin.", "warning")
             return
+        
+        if not self.client.sock or self.client.host != target_ip:
+            print(f"[GUI] {target_ip} adresine bağlanılıyor...")
+            success = self.client.connect(target_ip)
+            if not success:
+                self._show_message("Hata", f"Sunucuya ({target_ip}) bağlanılamadı!\nTracker açık mı?", "error")
+                return
 
         # Tracker'a LOGIN komutu gönder
         resp  = self.client.send_cmd(f"LOGIN {email} {pw}")

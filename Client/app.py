@@ -21,9 +21,23 @@ COLORS = {
     "input_bg": "#f3f4f6"      # Input alanları için gri
 }
 
+def get_local_ip():
+    """Makinenin yerel ağdaki IP adresini bulur (Örn: 192.168.1.x)"""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        # Bu IP'ye bağlanmaya çalışmaz, sadece rotayı hesaplar
+        s.connect(('10.255.255.255', 1))
+        IP = s.getsockname()[0]
+    except Exception:
+        IP = '127.0.0.1'
+    finally:
+        s.close()
+    return IP
+
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
+        my_ip = get_local_ip()
 
         self.title("NOTE NET Dashboard")
         self.geometry("1100x750")
@@ -47,10 +61,7 @@ class App(tk.Tk):
         self.listener_thread.start()
 
         self.client = NetworkClient()
-        try:
-            self.client.connect()
-        except:
-            print("Sunucuya bağlanılamadı! Tracker açık mı?")
+        
 
         # Container Frame (Sayfa geçişleri için)
         self.container = tk.Frame(self, bg=COLORS["bg"])
