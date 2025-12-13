@@ -147,6 +147,15 @@ if __name__ == "__main__":
                                 print(f"🚀 İndiriliyor...")
                                 d_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
                                 d_sock.connect((tip, tport))
+                                download_folder = "Indirilenler"
+                                
+                                # 2. Klasör yoksa oluştur (Otomatik)
+                                if not os.path.exists(download_folder):
+                                    os.makedirs(download_folder)
+                                    print(f"[BİLGİ] '{download_folder}' klasörü oluşturuldu.")
+
+                                # 3. Dosya yolunu ayarla (Indirilenler/dosya_adi.pdf)
+                                file_path = os.path.join(download_folder, f"indirilen_{fid}.pdf")
                                 with open(f"Client/indirilen_{fid}.pdf", "wb") as f:
                                     while True:
                                         data = d_sock.recv(4096)

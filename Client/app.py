@@ -6,6 +6,8 @@ import os
 from network_client import NetworkClient
 from login_frame import LoginFrame
 from main_frame import MainFrame
+import glob  # Klasördeki dosyaları listelemek için gerekli
+CURRENT_SHARED_FILE = "Client/vize_notlari.pdf"
 
 # --- RENK PALETİ VE KONFİGÜRASYON ---
 COLORS = {
@@ -174,8 +176,8 @@ class App(tk.Tk):
         self.current_username = None
         self.login_frame.pack(fill="both", expand=True)
 
-    def start_p2p_listener(self):
-        """Eski P2P dosya gönderim mantığı"""
+def start_p2p_listener(self):
+        """P2P dosya gönderim mantığı (Güncellenmiş)"""
         listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         try:
             listener.bind(('0.0.0.0', self.p2p_port))
@@ -189,8 +191,24 @@ class App(tk.Tk):
             try:
                 listener.settimeout(1.0)
                 conn, addr = listener.accept()
-
-                file_to_send = 'Client/vize_notlari.pdf'
+                
+                # --- YENİ EKLENEN KISIM BAŞLIYOR ---
+                # Gönderilecek dosyayı dinamik olarak seçiyoruz.
+                # Mantık: Client klasörüne en son eklenen PDF dosyasını bul.
+                
+                search_path = os.path.join("Client", "*.pdf")
+                files = glob.glob(search_path)
+                
+                if files:
+                    # En son değiştirilme tarihine göre sırala ve en yenisini al
+                    latest_file = max(files, key=os.path.getctime)
+                    file_to_send = latest_file
+                else:
+                    # Hiç dosya yoksa varsayılanı kullan (Hata vermesin)
+                    file_to_send = 'Client/vize_notlari.pdf'
+                
+                print(f"[P2P] İstemciye şu dosya gönderiliyor: {file_to_send}")
+                # --- YENİ EKLENEN KISIM BİTTİ ---
 
                 if os.path.exists(file_to_send):
                     with open(file_to_send, 'rb') as f:
@@ -199,10 +217,12 @@ class App(tk.Tk):
                             if not data:
                                 break
                             conn.send(data)
+                
                 conn.close()
             except socket.timeout:
                 continue
-            except:
+            except Exception as e:
+                print(f"P2P Hatası: {e}")
                 break
 
 

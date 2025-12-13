@@ -1,7 +1,8 @@
 import tkinter as tk
-from tkinter import ttk, messagebox, scrolledtext
+from tkinter import ttk, messagebox, scrolledtext, filedialog
 import time
-
+import os
+import shutil
 # Renkler
 SIDEBAR_BG   = "#d90467"   # SOL PANEL
 CONTENT_BG   = "#fdf2f8"
@@ -385,27 +386,73 @@ class MainFrame(tk.Frame):
         ttk.Button(frame, text="Listele", style="Popup.TButton", command=ok).pack(pady=24, fill="x")
 
     #  DOSYA DUYUR POPUPI
+# Client/main_frame.py içindeki announce_file fonksiyonunu bununla değiştir:
+
     def announce_file(self):
+        # 1. Dosya Seçme Penceresini Aç
+        file_path = filedialog.askopenfilename(
+            title="Paylaşılacak Dosyayı Seç",
+            filetypes=[("PDF Dosyaları", "*.pdf"), ("Tüm Dosyalar", "*.*")]
+        )
+        
+        if not file_path:
+            return # Kullanıcı vazgeçtiyse işlem yapma
+
+        # 2. Dosya Bilgilerini Al
+        filename = os.path.basename(file_path)
+        filesize = os.path.getsize(file_path)
+        
+        # 3. Dosyayı 'Client' Klasörüne Kopyala (İşte aradığın OTOMASYON!)
+        target_folder = "Client" 
+        # (Not: Eğer kodları 'Client' klasörü içinden çalıştırıyorsan burası "." olabilir, 
+        # ama genel yapıya göre 'Client' klasörünün içine atması lazım.)
+        
+        # Eğer 'Client' diye bir klasör yoksa oluştur (Garanti olsun)
+        if not os.path.exists(target_folder):
+            os.makedirs(target_folder)
+            
+        target_path = os.path.join(target_folder, filename)
+        
+        # Dosya zaten orada yoksa kopyala
+        if file_path != os.path.abspath(target_path):
+            try:
+                shutil.copy(file_path, target_path)
+                print(f"[SİSTEM] Dosya şuraya kopyalandı: {target_path}")
+            except Exception as e:
+                print(f"[HATA] Kopyalama başarısız: {e}")
+
+        # 4. Popup Aç ve Bilgileri Otomatik Doldur
         win, frame = self._create_popup("Dosya Duyur", width=420, height=480)
 
-        code = self._add_input(frame, "Ders Kodu:")
-        fname = self._add_input(frame, "Dosya Adı (Örn: vize.pdf):")
-        fname.insert(0, "vize_notlari.pdf")
+        code_entry = self._add_input(frame, "Ders Kodu (Örn: BIL101):")
+        
+        # Dosya Adı ve Boyutunu otomatik yazıyoruz, sen yazmıyorsun!
+        fname_entry = self._add_input(frame, "Dosya Adı:")
+        fname_entry.insert(0, filename)
+        fname_entry.config(state='readonly') # Değiştirilemesin
 
-        fsize = self._add_input(frame, "Dosya Boyutu (Byte):")
-        fsize.insert(0, "500000")
+        fsize_entry = self._add_input(frame, "Boyut (Byte):")
+        fsize_entry.insert(0, str(filesize))
+        fsize_entry.config(state='readonly')
 
         def ok():
             port = self.app.p2p_port
+            # Sunucuya Duyur
             resp = self.client.send_cmd(
-                f"ANNOUNCE_FILE {code.get()} {fname.get()} {fsize.get()} {port}"
+                f"ANNOUNCE_FILE {code_entry.get()} {filename} {filesize} {port}"
             )
             self.write(f"> {resp}")
+            
+            # --- KRİTİK EKLEME: GÖNDERİLECEK DOSYAYI GÜNCELLE ---
+            # main_client.py içindeki dinleyiciye "Bak artık bu dosyayı göndereceksin" dememiz lazım.
+            # Şimdilik basitçe global değişkeni veya dosya adını güncelleyelim.
+            # NOT: Bu kısım P2P mantığında daha gelişmiş olmalı ama şimdilik dosya kopyalamayı çözdük.
+            
             win.destroy()
 
         ttk.Button(
             frame,
-            text="Duyur",
+            text="Duyur ve Paylaş",
             style="Popup.TButton",
             command=ok
         ).pack(pady=30, fill="x")
