@@ -1,9 +1,3 @@
-bahar@mail.com BIL101
-bahar@mail.com BIL499
-selinaydin@gmail.com DB202
-selinaydin@gmail.com BIL101
-selinay@gmail.com BIL101
-gulu@mail.com bil101
-gulu@mail.com BIL101
-asdsadad@gmail.com BIL101
-gulu@mail.com BIL499
+a@gmail.com BIL101
+a@gmail.com DB202
+b@gmail.com DB202

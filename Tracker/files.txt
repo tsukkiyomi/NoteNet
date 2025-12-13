@@ -1,3 +1,1 @@
-F2577 BIL101 vize_notlari.pdf 500000
-F8294 BIL499 final_notlari.pdf 500
-F5490 BIL499 499vize_notlari2022.pdf 500000
+F1246 DB202 DM_7.pdf 901603

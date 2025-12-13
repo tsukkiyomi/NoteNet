@@ -3,11 +3,10 @@ from tkinter import ttk
 import threading
 import socket
 import os
+import glob  # Dosya arama için
 from network_client import NetworkClient
 from login_frame import LoginFrame
 from main_frame import MainFrame
-import glob  # Klasördeki dosyaları listelemek için gerekli
-CURRENT_SHARED_FILE = "Client/vize_notlari.pdf"
 
 # --- RENK PALETİ VE KONFİGÜRASYON ---
 COLORS = {
@@ -39,9 +38,10 @@ def get_local_ip():
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        my_ip = get_local_ip()
 
-        self.title("NOTE NET Dashboard")
+        # PENCERE BAŞLIĞINA IP ADRESİNİ YAZALIM
+        my_ip = get_local_ip()
+        self.title(f"NOTE NET Dashboard - IP Adresim: {my_ip}")
         self.geometry("1100x750")
         self.configure(bg=COLORS["bg"])
 
@@ -56,6 +56,8 @@ class App(tk.Tk):
 
         # P2P Listener Başlat
         self.is_running = True
+        
+        # --- HATA VEREN KISIM BURASIYDI, AŞAĞIDA FONKSİYONU TANIMLADIK ---
         self.listener_thread = threading.Thread(
             target=self.start_p2p_listener,
             daemon=True
@@ -63,7 +65,7 @@ class App(tk.Tk):
         self.listener_thread.start()
 
         self.client = NetworkClient()
-        
+        # Otomatik connect'i kaldırdık, login ekranında yapılacak.
 
         # Container Frame (Sayfa geçişleri için)
         self.container = tk.Frame(self, bg=COLORS["bg"])
@@ -78,7 +80,7 @@ class App(tk.Tk):
     def setup_styles(self):
         """Tüm ttk bileşenleri için modern stil tanımları"""
         style = ttk.Style()
-        style.theme_use("clam")  # Renk özelleştirmesi için en uygun tema
+        style.theme_use("clam")
 
         # GENEL LABEL STİLLERİ
         style.configure(
@@ -176,8 +178,9 @@ class App(tk.Tk):
         self.current_username = None
         self.login_frame.pack(fill="both", expand=True)
 
-def start_p2p_listener(self):
-        """P2P dosya gönderim mantığı (Güncellenmiş)"""
+    # --- İŞTE EKSİK OLAN VE HATAYA SEBEP OLAN FONKSİYON ---
+    def start_p2p_listener(self):
+        """P2P dosya gönderim mantığı (Güncellenmiş - Dinamik Dosya Seçimi)"""
         listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         try:
             listener.bind(('0.0.0.0', self.p2p_port))
@@ -196,7 +199,7 @@ def start_p2p_listener(self):
                 # Gönderilecek dosyayı dinamik olarak seçiyoruz.
                 # Mantık: Client klasörüne en son eklenen PDF dosyasını bul.
                 
-                search_path = os.path.join("Client", "*.pdf")
+                search_path = os.path.join("Client", "Yuklenenler", "*.pdf")
                 files = glob.glob(search_path)
                 
                 if files:

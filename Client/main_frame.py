@@ -3,6 +3,7 @@ from tkinter import ttk, messagebox, scrolledtext, filedialog
 import time
 import os
 import shutil
+import socket
 # Renkler
 SIDEBAR_BG   = "#d90467"   # SOL PANEL
 CONTENT_BG   = "#fdf2f8"
@@ -403,7 +404,7 @@ class MainFrame(tk.Frame):
         filesize = os.path.getsize(file_path)
         
         # 3. Dosyayı 'Client' Klasörüne Kopyala (İşte aradığın OTOMASYON!)
-        target_folder = "Client" 
+        target_folder = os.path.join("Client", "Yuklenenler") 
         # (Not: Eğer kodları 'Client' klasörü içinden çalıştırıyorsan burası "." olabilir, 
         # ama genel yapıya göre 'Client' klasörünün içine atması lazım.)
         
@@ -462,9 +463,74 @@ class MainFrame(tk.Frame):
         fid = self._add_input(frame, "Dosya ID (F...):")
 
         def ok():
-            file_id = fid.get()
-            resp = self.client.send_cmd(f"GET_PEERS {file_id}")
-            self.write(f"> Peer Bilgisi İsteniyor:\n{resp}")
+            file_id = fid.get().strip()
+            if not file_id: return
+
+            self.write(f"Dosya aranıyor: {file_id}...")
+            
+            # 1. Tracker'a sor: Bu dosya kimde?
+            try:
+                resp = self.client.send_cmd(f"GET_PEERS {file_id}")
+            except:
+                self.write("HATA: Sunucuya ulaşılamadı.")
+                return
+
+            # Gelen cevap örneği: 
+            # "OK PEERS 1\nF1234 192.168.1.6 6001\nEND"
+            
+            if "ERR" in resp or "OK PEERS 0" in resp:
+                self.write(f"❌ HATA: Dosya kimsede bulunamadı! ({resp})")
+                return
+
+            # 2. Gelen cevabı parçala ve IP/Port'u bul
+            try:
+                lines = resp.split('\n')
+                # lines[0] -> OK PEERS 1
+                # lines[1] -> F1234 192.168.1.6 6001 (Hedef burası!)
+                
+                target_line = ""
+                for line in lines:
+                    if line.startswith(file_id):
+                        target_line = line
+                        break
+                
+                if not target_line:
+                    self.write("HATA: Cevap formatı bozuk.")
+                    return
+
+                parts = target_line.split()
+                # parts[0]=ID, parts[1]=IP, parts[2]=PORT
+                target_ip = parts[1]
+                target_port = int(parts[2])
+
+                self.write(f"🚀 Bulundu! Bağlanılıyor: {target_ip}:{target_port}")
+
+                # 3. P2P İndirmeyi Başlat (EKSİK OLAN KISIM BURASIYDI!)
+                s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                s.settimeout(5) # 5 saniye bağlanmayı dene
+                s.connect((target_ip, target_port))
+
+                # Klasör yoksa oluştur
+                if not os.path.exists("Indirilenler"):
+                    os.makedirs("Indirilenler")
+                
+                save_path = f"Indirilenler/indirilen_{file_id}.pdf"
+
+                with open(save_path, 'wb') as f:
+                    while True:
+                        data = s.recv(4096)
+                        if not data:
+                            break
+                        f.write(data)
+                
+                s.close()
+                self.write(f"✅ İNDİRME TAMAMLANDI!\nKaydedildi: {save_path}")
+                messagebox.showinfo("Başarılı", f"Dosya indi:\n{save_path}")
+                win.destroy()
+
+            except Exception as e:
+                self.write(f"❌ İNDİRME HATASI: {e}")
+                print(f"Detaylı Hata: {e}")
 
         ttk.Button(frame, text="İndirmeyi Başlat", style="Popup.TButton", command=ok).pack(pady=24, fill="x")
 
