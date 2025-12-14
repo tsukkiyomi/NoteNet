@@ -1,15 +1,24 @@
 import socket
 
 # Varsayılanlar
-DEFAULT_HOST = "127.0.0.1"
-PORT = 6000   
+DEFAULT_HOST = "5.tcp.eu.ngrok.io"
+PORT = 19405 
 
 class NetworkClient:
     def __init__(self):
-        self.sock = None
-        self.host = DEFAULT_HOST
-        self.port = PORT
-
+        # BURASI DEĞİŞTİ!
+        # Artık localhost veya 192.168... yok. Global adres var.
+        
+        self.host = "5.tcp.eu.ngrok.io"  # (tcp:// kısmını yazma, sadece adresi yaz)
+        self.port = 19405                # (6000 değil, ngrok'un verdiği portu yaz)
+        
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        print(f"[BAĞLANTI] {self.host}:{self.port} adresine bağlanılıyor...")
+        try:
+            self.sock.connect((self.host, self.port))
+            print(f"[BAŞARILI] Sunucuya bağlanıldı!")
+        except Exception as e:
+            print(f"[HATA] Sunucuya bağlanılamadı: {e}")
     # ARTIK IP ADRESİ ALABİLİYOR
     def connect(self, target_ip=None):
         """Sunucuya bağlanır. Eğer IP verilirse onu kullanır."""
